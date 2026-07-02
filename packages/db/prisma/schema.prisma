@@ -1,0 +1,461 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum InputMode {
+  IDEA           @map("idea")
+  REFERENCE_CLIP @map("reference_clip")
+  TEXT_FILE      @map("text_file")
+
+  @@map("input_mode")
+}
+
+enum SourceKind {
+  GENERATED_ARTIFACT @map("generated_artifact")
+  LOCAL_ASSET        @map("local_asset")
+  SYSTEM             @map("system")
+  UPLOADED_FILE      @map("uploaded_file")
+  USER_TEXT          @map("user_text")
+
+  @@map("source_kind")
+}
+
+enum AuthorizationType {
+  LICENSED           @map("licensed")
+  PLATFORM_REFERENCE @map("platform_reference")
+  PUBLIC_DOMAIN      @map("public_domain")
+  UNSPECIFIED        @map("unspecified")
+  USER_OWNED         @map("user_owned")
+
+  @@map("authorization_type")
+}
+
+enum ComplianceResult {
+  ALLOWED      @map("allowed")
+  NEEDS_REVIEW @map("needs_review")
+  PENDING      @map("pending")
+  REJECTED     @map("rejected")
+
+  @@map("compliance_result")
+}
+
+enum ScriptScope {
+  EPISODE             @map("episode")
+  SEGMENT             @map("segment")
+  TEN_EPISODE_PACKAGE @map("ten_episode_package")
+
+  @@map("script_scope")
+}
+
+enum ScriptDetailLevel {
+  DRAFT       @map("draft")
+  VIDEO_READY @map("video_ready")
+
+  @@map("script_detail_level")
+}
+
+enum JobType {
+  ASSET_GENERATION        @map("asset_generation")
+  CLEANUP                 @map("cleanup")
+  COMPLIANCE_CHECK        @map("compliance_check")
+  EXPORT_PACKAGE          @map("export_package")
+  PLAN_GENERATION         @map("plan_generation")
+  SAMPLE_VIDEO_GENERATION @map("sample_video_generation")
+  SCRIPT_GENERATION       @map("script_generation")
+
+  @@map("job_type")
+}
+
+enum JobStatus {
+  CANCEL_REQUESTED @map("cancel_requested")
+  CANCELLED        @map("cancelled")
+  FAILED_FINAL     @map("failed_final")
+  FAILED_RETRYABLE @map("failed_retryable")
+  QUEUED           @map("queued")
+  RUNNING          @map("running")
+  SUCCEEDED        @map("succeeded")
+
+  @@map("job_status")
+}
+
+enum StepType {
+  ASSET_GENERATION        @map("asset_generation")
+  AUDIT_WRITE             @map("audit_write")
+  CLEANUP                 @map("cleanup")
+  COMPLIANCE_CHECK        @map("compliance_check")
+  PLAN_GENERATION         @map("plan_generation")
+  SAMPLE_VIDEO_GENERATION @map("sample_video_generation")
+  SCRIPT_GENERATION       @map("script_generation")
+  STORAGE_WRITE           @map("storage_write")
+  VERSION_CREATE          @map("version_create")
+
+  @@map("step_type")
+}
+
+enum StepStatus {
+  CANCELLED @map("cancelled")
+  FAILED    @map("failed")
+  PENDING   @map("pending")
+  RUNNING   @map("running")
+  SUCCEEDED @map("succeeded")
+
+  @@map("step_status")
+}
+
+enum ArtifactType {
+  AUDIO          @map("audio")
+  EXPORT_ARCHIVE @map("export_archive")
+  IMAGE          @map("image")
+  INPUT_FILE     @map("input_file")
+  INPUT_TEXT     @map("input_text")
+  LOG            @map("log")
+  OTHER          @map("other")
+  PLAN_SNAPSHOT  @map("plan_snapshot")
+  REFERENCE_CLIP @map("reference_clip")
+  SCRIPT_EPISODE @map("script_episode")
+  SCRIPT_PACKAGE @map("script_package")
+  SCRIPT_SEGMENT @map("script_segment")
+  VIDEO_SAMPLE   @map("video_sample")
+
+  @@map("artifact_type")
+}
+
+enum ArtifactStatus {
+  AVAILABLE    @map("available")
+  DELETED      @map("deleted")
+  FAILED       @map("failed")
+  MISSING_FILE @map("missing_file")
+  ORPHANED     @map("orphaned")
+  STAGED       @map("staged")
+
+  @@map("artifact_status")
+}
+
+enum VersionObjectType {
+  ARTIFACT @map("artifact")
+  PLAN     @map("plan")
+  PROJECT  @map("project")
+  SCRIPT   @map("script")
+
+  @@map("version_object_type")
+}
+
+enum ActorType {
+  SYSTEM @map("system")
+  USER   @map("user")
+  WORKER @map("worker")
+
+  @@map("actor_type")
+}
+
+enum AuditEventType {
+  ARTIFACT_CLEANED           @map("artifact_cleaned")
+  ARTIFACT_DELETED           @map("artifact_deleted")
+  ARTIFACT_MISSING           @map("artifact_missing")
+  COMPLIANCE_ALLOWED         @map("compliance_allowed")
+  COMPLIANCE_REJECTED        @map("compliance_rejected")
+  COMPLIANCE_REVIEW_REQUIRED @map("compliance_review_required")
+  JOB_CREATED                @map("job_created")
+  JOB_RETRY_REQUESTED        @map("job_retry_requested")
+  JOB_STATUS_CHANGED         @map("job_status_changed")
+  PROJECT_CREATED            @map("project_created")
+  PROJECT_SAVED              @map("project_saved")
+  PROJECT_SAVE_FAILED        @map("project_save_failed")
+  SAVE_FAILED                @map("save_failed")
+  STORAGE_WRITE_FAILED       @map("storage_write_failed")
+  VERSION_CREATED            @map("version_created")
+  VERSION_CREATE_FAILED      @map("version_create_failed")
+  VERSION_SET_CURRENT        @map("version_set_current")
+
+  @@map("audit_event_type")
+}
+
+model Project {
+  id                             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                          String
+  description                    String?
+  currentPlanVersionId           String?   @map("current_plan_version_id") @db.Uuid
+  currentScriptVersionId         String?   @map("current_script_version_id") @db.Uuid
+  currentSampleArtifactVersionId String?   @map("current_sample_artifact_version_id") @db.Uuid
+  lastOpenedAt                   DateTime? @map("last_opened_at") @db.Timestamptz(6)
+  createdAt                      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  currentPlanVersion           Version? @relation("ProjectCurrentPlanVersion", fields: [currentPlanVersionId], references: [id], onDelete: SetNull)
+  currentSampleArtifactVersion Version? @relation("ProjectCurrentSampleArtifactVersion", fields: [currentSampleArtifactVersionId], references: [id], onDelete: SetNull)
+  currentScriptVersion         Version? @relation("ProjectCurrentScriptVersion", fields: [currentScriptVersionId], references: [id], onDelete: SetNull)
+
+  auditEvents      AuditEvent[]
+  assets           Asset[]
+  artifacts        Artifact[]
+  complianceEvents ComplianceEvent[]
+  generationJobs   GenerationJob[]
+  inputs           ProjectInput[]
+  plans            Plan[]
+  scripts          Script[]
+  versions         Version[]         @relation("ProjectVersions")
+
+  @@index([createdAt], map: "projects_created_at_idx")
+  @@index([updatedAt], map: "projects_updated_at_idx")
+  @@map("projects")
+}
+
+model ProjectInput {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String            @map("project_id") @db.Uuid
+  mode              InputMode
+  sourceKind        SourceKind        @map("source_kind")
+  authorizationType AuthorizationType @map("authorization_type")
+  sourceUri         String?           @map("source_uri")
+  originalText      String?           @map("original_text")
+  normalizedText    String?           @map("normalized_text")
+  metadata          Json?
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  auditEvents      AuditEvent[]
+  complianceEvents ComplianceEvent[]
+  generationJobs   GenerationJob[]
+  plans            Plan[]
+
+  @@index([projectId, createdAt], map: "project_inputs_project_created_idx")
+  @@index([projectId, mode], map: "project_inputs_project_mode_idx")
+  @@map("project_inputs")
+}
+
+model ComplianceEvent {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String           @map("project_id") @db.Uuid
+  inputId      String?          @map("input_id") @db.Uuid
+  jobId        String?          @map("job_id") @db.Uuid
+  result       ComplianceResult
+  policyCode   String?          @map("policy_code")
+  reasonCode   String?          @map("reason_code")
+  humanMessage String?          @map("human_message")
+  details      Json?
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  input   ProjectInput?  @relation(fields: [inputId], references: [id], onDelete: SetNull)
+  job     GenerationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt], map: "compliance_events_project_created_idx")
+  @@index([projectId, result], map: "compliance_events_project_result_idx")
+  @@index([inputId], map: "compliance_events_input_idx")
+  @@map("compliance_events")
+}
+
+model Plan {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId String   @map("project_id") @db.Uuid
+  inputId   String?  @map("input_id") @db.Uuid
+  title     String
+  premise   String?
+  episodes  Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  input   ProjectInput? @relation(fields: [inputId], references: [id], onDelete: SetNull)
+  project Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  scripts Script[]
+
+  @@index([projectId, createdAt], map: "plans_project_created_idx")
+  @@map("plans")
+}
+
+model Script {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId   String            @map("project_id") @db.Uuid
+  planId      String?           @map("plan_id") @db.Uuid
+  scope       ScriptScope
+  episodeNo   Int?              @map("episode_no")
+  segmentNo   Int?              @map("segment_no")
+  detailLevel ScriptDetailLevel @default(DRAFT) @map("detail_level")
+  content     Json
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  plan    Plan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt], map: "scripts_project_created_idx")
+  @@index([projectId, scope], map: "scripts_project_scope_idx")
+  @@map("scripts")
+}
+
+model Asset {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String            @map("project_id") @db.Uuid
+  name              String
+  description       String?
+  sourceKind        SourceKind        @map("source_kind")
+  authorizationType AuthorizationType @map("authorization_type")
+  metadata          Json?
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  artifacts Artifact[]
+
+  @@index([projectId, createdAt], map: "assets_project_created_idx")
+  @@index([projectId, sourceKind], map: "assets_project_source_idx")
+  @@map("assets")
+}
+
+model GenerationJob {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String    @map("project_id") @db.Uuid
+  inputId           String?   @map("input_id") @db.Uuid
+  parentJobId       String?   @map("parent_job_id") @db.Uuid
+  retryOfJobId      String?   @map("retry_of_job_id") @db.Uuid
+  jobType           JobType   @map("job_type")
+  status            JobStatus @default(QUEUED)
+  priority          Int       @default(0)
+  attemptNo         Int       @default(0) @map("attempt_no")
+  maxAttempts       Int       @default(3) @map("max_attempts")
+  retryable         Boolean   @default(true)
+  lockedBy          String?   @map("locked_by")
+  lockedUntil       DateTime? @map("locked_until") @db.Timestamptz(6)
+  cancelRequestedAt DateTime? @map("cancel_requested_at") @db.Timestamptz(6)
+  errorCode         String?   @map("error_code")
+  humanMessage      String?   @map("human_message")
+  payload           Json?
+  result            Json?
+  availableAt       DateTime  @default(now()) @map("available_at") @db.Timestamptz(6)
+  startedAt         DateTime? @map("started_at") @db.Timestamptz(6)
+  finishedAt        DateTime? @map("finished_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  input      ProjectInput?  @relation(fields: [inputId], references: [id], onDelete: SetNull)
+  parentJob  GenerationJob? @relation("JobChildren", fields: [parentJobId], references: [id], onDelete: SetNull)
+  project    Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  retryOfJob GenerationJob? @relation("JobRetries", fields: [retryOfJobId], references: [id], onDelete: SetNull)
+
+  auditEvents      AuditEvent[]
+  artifacts        Artifact[]
+  childJobs        GenerationJob[]   @relation("JobChildren")
+  complianceEvents ComplianceEvent[]
+  jobSteps         JobStep[]
+  retryJobs        GenerationJob[]   @relation("JobRetries")
+  versions         Version[]
+
+  @@index([projectId, createdAt], map: "generation_jobs_project_created_idx")
+  @@index([status, lockedUntil, priority, createdAt], map: "generation_jobs_claim_fields_idx")
+  @@index([parentJobId], map: "generation_jobs_parent_idx")
+  @@index([retryOfJobId], map: "generation_jobs_retry_of_idx")
+  @@map("generation_jobs")
+}
+
+model JobStep {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  jobId        String     @map("job_id") @db.Uuid
+  stepType     StepType   @map("step_type")
+  status       StepStatus @default(PENDING)
+  attemptNo    Int        @default(0) @map("attempt_no")
+  errorCode    String?    @map("error_code")
+  humanMessage String?    @map("human_message")
+  metadata     Json?
+  startedAt    DateTime?  @map("started_at") @db.Timestamptz(6)
+  finishedAt   DateTime?  @map("finished_at") @db.Timestamptz(6)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  job GenerationJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId, createdAt], map: "job_steps_job_created_idx")
+  @@index([jobId, stepType], map: "job_steps_job_type_idx")
+  @@map("job_steps")
+}
+
+model Artifact {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId      String         @map("project_id") @db.Uuid
+  jobId          String?        @map("job_id") @db.Uuid
+  assetId        String?        @map("asset_id") @db.Uuid
+  artifactType   ArtifactType   @map("artifact_type")
+  status         ArtifactStatus @default(STAGED)
+  storageKey     String?        @unique(map: "artifacts_storage_key_key") @map("storage_key")
+  mimeType       String?        @map("mime_type")
+  byteSize       BigInt?        @map("byte_size")
+  checksumSha256 String?        @map("checksum_sha256")
+  title          String?
+  metadata       Json?
+  errorCode      String?        @map("error_code")
+  humanMessage   String?        @map("human_message")
+  deletedAt      DateTime?      @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  asset   Asset?         @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  job     GenerationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  auditEvents AuditEvent[]
+
+  @@index([projectId, createdAt], map: "artifacts_project_created_idx")
+  @@index([projectId, status], map: "artifacts_project_status_idx")
+  @@index([jobId], map: "artifacts_job_idx")
+  @@index([assetId], map: "artifacts_asset_idx")
+  @@map("artifacts")
+}
+
+model Version {
+  id           String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId    String            @map("project_id") @db.Uuid
+  objectType   VersionObjectType @map("object_type")
+  objectId     String            @map("object_id") @db.Uuid
+  versionNo    Int               @map("version_no")
+  snapshot     Json
+  artifactRefs Json?             @map("artifact_refs")
+  createdBy    ActorType         @map("created_by")
+  sourceJobId  String?           @map("source_job_id") @db.Uuid
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  project   Project        @relation("ProjectVersions", fields: [projectId], references: [id], onDelete: Cascade)
+  sourceJob GenerationJob? @relation(fields: [sourceJobId], references: [id], onDelete: SetNull)
+
+  auditEvents                      AuditEvent[]
+  projectCurrentPlanRefs           Project[]    @relation("ProjectCurrentPlanVersion")
+  projectCurrentSampleArtifactRefs Project[]    @relation("ProjectCurrentSampleArtifactVersion")
+  projectCurrentScriptRefs         Project[]    @relation("ProjectCurrentScriptVersion")
+
+  @@unique([projectId, objectType, objectId, versionNo], map: "versions_project_object_version_key")
+  @@index([projectId, objectType, objectId, createdAt], map: "versions_project_object_created_idx")
+  @@index([sourceJobId], map: "versions_source_job_idx")
+  @@map("versions")
+}
+
+model AuditEvent {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId  String?        @map("project_id") @db.Uuid
+  inputId    String?        @map("input_id") @db.Uuid
+  jobId      String?        @map("job_id") @db.Uuid
+  artifactId String?        @map("artifact_id") @db.Uuid
+  versionId  String?        @map("version_id") @db.Uuid
+  actorType  ActorType      @map("actor_type")
+  eventType  AuditEventType @map("event_type")
+  message    String?
+  metadata   Json?
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  artifact Artifact?      @relation(fields: [artifactId], references: [id], onDelete: SetNull)
+  input    ProjectInput?  @relation(fields: [inputId], references: [id], onDelete: SetNull)
+  job      GenerationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  project  Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  version  Version?       @relation(fields: [versionId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt], map: "audit_events_project_created_idx")
+  @@index([eventType, createdAt], map: "audit_events_type_created_idx")
+  @@index([jobId], map: "audit_events_job_idx")
+  @@index([versionId], map: "audit_events_version_idx")
+  @@map("audit_events")
+}
